@@ -18,7 +18,7 @@ function configFromEnv(env = process.env) {
       !Number.isInteger(trustProxyHops) || trustProxyHops < 0 || trustProxyHops > 2) {
     throw new Error('Invalid PORT or TRUST_PROXY_HOPS.');
   }
-  return { production, port, origin, secret, trustProxyHops,
+  return { readOnly:env.MAINTENANCE_MODE==='true', adminMfa:production, production, port, origin, secret, trustProxyHops,
     cookieName: production ? '__Host-qr_session' : 'qr_session',
     sessionMs: 8 * 60 * 60 * 1000, otpMs: 5 * 60 * 1000, proofMs: 5 * 60 * 1000 };
 }

@@ -1,3 +1,4 @@
+import { useAuth } from './auth';
 import { useEffect, useRef, useState } from 'react';
 import { request } from './api';
 import LocationMap from './LocationMap';
@@ -5,11 +6,18 @@ import QRDesign from './QRDesign';
 import { usePreferences } from './preferences';
 const services = [['url', 'Link'], ['text', 'Text'], ['wifi', 'Wi-Fi'], ['location', 'Location']];
 const initial = { text: '', ssid: '', password: '', encryption: 'WPA', latitude: '25.383', longitude: '49.586', dotColor: '#000000', bgColor: '#ffffff', size: 480, dotColor2: '#5929a3', bgColor2:'#eaf0ff', dotGradient:false,bgGradient:false,transparent:false,dotShape:'square',dotGradientAngle:'45',bgGradientAngle:'45',logo:'', iconId:'', iconColor:'#000000', caption:'' };
-export default function Generator({features: featureSettings, preview=false}) {
+export default function Generator({features: featureSettings, preview=false, initialCode=null, onSaved}) {
   const {t}=usePreferences();
+  const auth=useAuth();
+  const [savedCode,setSavedCode]=useState(initialCode);
+  const [codeName,setCodeName]=useState(initialCode?.title||'');
+  const [dynamic,setDynamic]=useState(initialCode?.dynamic??true);
+  const [enabled,setEnabled]=useState(initialCode?.enabled??true);
+  const [saveBusy,setSaveBusy]=useState(false);
+  const [saveMessage,setSaveMessage]=useState('');
   const features={logos:true,gradients:true,transparency:true,location:true,...featureSettings};
-  const [kind, setKind] = useState('url');
-  const [values, setValues] = useState(initial);
+  const [kind, setKind] = useState(initialCode?.kind||'url');
+  const [values, setValues] = useState({...initial,...initialCode?.values});
   const [showPassword, setShowPassword] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -30,7 +38,12 @@ export default function Generator({features: featureSettings, preview=false}) {
     setBusy(false); setBlob(null); setError('');
   }
   function update(patch) { invalidate(); setValues(old => ({ ...old, ...patch })); }
-  function changeKind(next) { invalidate(); if ((next==='wifi')!==(kind==='wifi')) setValues(old=>({...old,iconId:''})); setKind(next); }
+  function changeKind(next) { if(initialCode)return; setSavedCode(null);setSaveMessage('');invalidate(); if ((next==='wifi')!==(kind==='wifi')) setValues(old=>({...old,iconId:''})); setKind(next); }
+  function buildPayload() {
+    return { kind, dotColor: values.dotColor, bgColor: values.bgColor, size: Number(values.size), dotColor2:values.dotColor2,bgColor2:values.bgColor2,dotGradient:features.gradients&&values.dotGradient,bgGradient:features.gradients&&values.bgGradient,transparent:features.transparency&&values.transparent,dotShape:values.dotShape,dotGradientAngle:Number(values.dotGradientAngle),bgGradientAngle:Number(values.bgGradientAngle),logo:features.logos?values.logo:'', iconId:features.logos?values.iconId:'', iconColor:values.iconColor, caption:values.caption,
+      ...(kind === 'wifi' ? { ssid: values.ssid, password: values.encryption === 'nopass' ? '' : values.password, encryption: values.encryption } :
+        kind === 'location' ? { latitude: Number(values.latitude), longitude: Number(values.longitude) } : { text: values.text }) };
+  }
   async function generate(event) {
     event.preventDefault();
     controller.current?.abort();
@@ -38,9 +51,8 @@ export default function Generator({features: featureSettings, preview=false}) {
     controller.current = requestController;
     const id = ++current.current;
     setBusy(true); setError(''); setBlob(null);
-    const payload = { kind, dotColor: values.dotColor, bgColor: values.bgColor, size: Number(values.size), dotColor2:values.dotColor2,bgColor2:values.bgColor2,dotGradient:features.gradients&&values.dotGradient,bgGradient:features.gradients&&values.bgGradient,transparent:features.transparency&&values.transparent,dotShape:values.dotShape,dotGradientAngle:Number(values.dotGradientAngle),bgGradientAngle:Number(values.bgGradientAngle),logo:features.logos?values.logo:'', iconId:features.logos?values.iconId:'', iconColor:values.iconColor, caption:values.caption,
-      ...(kind === 'wifi' ? { ssid: values.ssid, password: values.encryption === 'nopass' ? '' : values.password, encryption: values.encryption } :
-        kind === 'location' ? { latitude: Number(values.latitude), longitude: Number(values.longitude) } : { text: values.text }) };
+    const payload=buildPayload();
+    if(savedCode?.dynamic) payload.text=savedCode.stableUrl;
     try {
       const image = await request('/qr/generate-qr', { method: 'POST', body: payload, signal: requestController.signal });
       if (id === current.current) setBlob(image);
@@ -56,13 +68,28 @@ export default function Generator({features: featureSettings, preview=false}) {
   if (kind === 'wifi') complete = Boolean(values.ssid && (values.encryption === 'nopass' || values.password));
   if (preview) complete = false;
   if (kind === 'location') complete = values.latitude !== '' && values.longitude !== '' && Number.isFinite(Number(values.latitude)) && Number.isFinite(Number(values.longitude)) && Math.abs(Number(values.latitude)) <= 90 && Math.abs(Number(values.longitude)) <= 180;
+
+  async function save() {
+    if(!auth?.user || !complete || saveBusy)return;
+    setSaveBusy(true);setError('');setSaveMessage('');
+    try {
+      const result=await auth.api('/api/codes'+(savedCode?'/'+savedCode.id:''),{
+        method:'POST',body:{title:codeName,values:buildPayload(),dynamic:kind==='url'&&dynamic,enabled,revision:savedCode?.revision}
+      });
+      setSavedCode(result);setSaveMessage(t('Saved to your account.'));
+      setBlob(await auth.api('/api/codes/'+result.id+'/render',{method:'POST'}));
+      onSaved?.(result);
+    } catch(err) {setError(t(err.message));}
+    finally {setSaveBusy(false);}
+  }
+
   const field = key => ({ value: values[key], onChange: event => update({ [key]: event.target.value }) });
   return <>
     <div className="service-tabs" role="group" aria-label={t('QR code type')}>
-      {services.filter(([key])=>key!=='location'||features.location).map(([value, label]) => <button type="button" key={value} aria-pressed={kind === value} onClick={() => changeKind(value)}>{t(label)}</button>)}
+      {services.filter(([key])=>key!=='location'||features.location).map(([value, label]) => <button type="button" key={value} aria-pressed={kind === value} disabled={Boolean(initialCode)||saveBusy} onClick={() => changeKind(value)}>{t(label)}</button>)}
     </div>
     <div className="generator-grid">
-      <form className="panel" onSubmit={generate} aria-label={t('QR code generator')}>
+      <form className="panel" onSubmit={generate} aria-label={t('QR code generator')}><fieldset className="editor-fields" disabled={busy||saveBusy}>
         <h2>{t(services.find(([key]) => key === kind)[1])} {t('QR code')}</h2>
         {(kind === 'url' || kind === 'text') && <div className="field">
           <label htmlFor="qr-text">{t(kind === 'url' ? 'Website link' : 'Your text')}</label>
@@ -83,8 +110,19 @@ export default function Generator({features: featureSettings, preview=false}) {
         </>}
         <QRDesign values={values} update={update} features={features} kind={kind} />
         {error && <p role="alert" className="alert error">{error}</p>}
-        <button className="button primary" type="submit" disabled={preview || busy || !complete}>{t(busy ? 'Generating…' : 'Generate QR code')}</button>
-      </form>
+        <button className="button primary" type="submit" disabled={preview || busy || saveBusy || !complete}>{t(busy ? 'Generating…' : 'Generate QR code')}</button>
+      </fieldset></form>
+
+      {auth?.user&&!preview&&<section className="panel saved-code-controls">
+        <h2>{t('Save to my codes')}</h2>
+        <div className="field"><label htmlFor="code-name">{t('Code name')}</label><input id="code-name" disabled={busy||saveBusy} maxLength={80} value={codeName} onChange={event=>setCodeName(event.target.value)} /></div>
+        {kind==='url'&&<label className="toggle-label"><input type="checkbox" checked={dynamic} disabled={Boolean(savedCode)||busy||saveBusy} onChange={event=>setDynamic(event.target.checked)}/>{t('Dynamic link: change the destination later')}</label>}
+        {savedCode&&<label className="toggle-label"><input type="checkbox" checked={enabled} disabled={busy||saveBusy} onChange={event=>setEnabled(event.target.checked)}/>{t('Code enabled')}</label>}
+        <p className="hint">{t(dynamic&&kind==='url'?'Save and download this code to keep the printed code unchanged when updating its destination.':'Design changes require downloading a new image. Previously printed static codes keep their original content.')}</p>
+        <button type="button" className="button primary" disabled={busy||saveBusy||!complete||!codeName.trim()} onClick={save}>{t(saveBusy?'Saving…':savedCode?'Save changes':'Save code')}</button>
+        {savedCode?.stableUrl&&<p><a className="text-button" href={savedCode.stableUrl} target="_blank" rel="noopener noreferrer">{savedCode.stableUrl}</a></p>}
+        {saveMessage&&<p role="status">{saveMessage}</p>}
+      </section>}
       <section className="panel preview-panel" aria-labelledby="preview-title" aria-busy={busy}>
         <h2 id="preview-title">{t("Your QR code")}</h2>
         <div className="qr-preview">{blob && url ? <img src={url} alt={t('Generated QR code for the selected service')} /> : <div className="empty-preview"><span aria-hidden="true">▦</span><p>{t(busy ? 'Creating your code…' : 'Your preview will appear here.')}</p></div>}</div>

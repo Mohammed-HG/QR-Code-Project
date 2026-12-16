@@ -33,6 +33,7 @@ export default function AdminPage(){
   const {user,loading}=useAuth(),{t}=usePreferences(),[tab,setTab]=useState('users');
   if(loading)return <p role="status">{t('Loading account…')}</p>;
   if(!user)return <section className="panel"><h1>{t('Admin dashboard')}</h1><Link href="/account">{t('Please sign in.')}</Link></section>;
+  if(user.adminVerificationRequired)return <section className="panel"><h1>{t('Admin dashboard')}</h1><p>{t('Set a real verified email in Profile, then sign out and sign in with the email verification code to unlock administration.')}</p><Link href="/profile">{t('Profile')}</Link></section>;
   if(user.role!=='admin')return <section className="panel"><h1>{t('Admin dashboard')}</h1><p role="alert">{t('Administrator access is required.')}</p></section>;
   return <><div className="admin-heading"><p className="eyebrow">{t('Control center')}</p><h1>{t('Admin dashboard')}</h1></div><div className="service-tabs" role="group" aria-label={t('Admin dashboard')}>{[['users','Users'],['editor','Site editor'],['audit','Activity log']].map(([key,label])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{t(label)}</button>)}</div>{tab==='users'?<Users/>:tab==='editor'?<SiteEditor/>:<Audit/>}</>;
 }

@@ -19,7 +19,15 @@ export function AuthProvider({ children }) {
   async function login(username, password) {
     revision.current += 1;
     setError('');
-    setSession(await request('/api/login', { method: 'POST', body: { username, password } }));
+    const result=await request('/api/login', { method: 'POST', body: { username, password } });
+    if(result.adminVerification)return result;
+    setSession(result);
+    setLoading(false);
+    return result;
+  }
+  async function verifyLogin(challengeId,otp) {
+    revision.current++;
+    setSession(await request('/api/login/verify',{method:'POST',body:{challengeId,otp}}));
     setLoading(false);
   }
   async function logout() {
@@ -43,6 +51,6 @@ export function AuthProvider({ children }) {
     if(result.reauthenticate)setSession(null);else setSession(result);
     return result;
   }
-  return <Auth.Provider value={{ user: session?.user, loading, error, login, logout, api, saveProfile }}>{children}</Auth.Provider>;
+  return <Auth.Provider value={{ user: session?.user, loading, error, login, verifyLogin, logout, api, saveProfile }}>{children}</Auth.Provider>;
 }
 export const useAuth = () => useContext(Auth);

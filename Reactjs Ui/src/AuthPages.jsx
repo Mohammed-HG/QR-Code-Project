@@ -9,15 +9,19 @@ function AuthLayout({ title, children }) {
 }
 export function LoginPage() {
   const {t}=usePreferences();
-  const { login } = useAuth();
+  const { login,verifyLogin } = useAuth();
   const { navigate } = useNavigation();
+  const [challenge,setChallenge]=useState(''),[otp,setOtp]=useState('');
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   async function submit(event) {
     event.preventDefault(); setBusy(true); setError('');
-    try { await login(username, password); navigate('/'); }
+    try {
+      if(challenge) {await verifyLogin(challenge,otp);navigate('/admin');}
+      else {const result=await login(username,password);if(result?.adminVerification){setChallenge(result.challengeId);setPassword('');}else navigate(result?.profileSetupRequired?'/profile':'/');}
+    }
     catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
@@ -26,7 +30,8 @@ export function LoginPage() {
     {new URLSearchParams(window.location.search).has('registered') && <p className="alert success" role="status">{t("Account created. Sign in to continue.")}</p>}
     <form onSubmit={submit}>
       <div className="field"><label htmlFor="username">{t("Username")}</label><input id="username" required minLength={3} maxLength={32} autoComplete="username" value={username} onChange={e => setUsername(e.target.value)} disabled={busy} /></div>
-      <div className="field"><label htmlFor="password">{t("Password")}</label><input id="password" type="password" required maxLength={72} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} disabled={busy} /></div>
+      <div className="field"><label htmlFor="password">{t("Password")}</label><input id="password" type="password" required={!challenge} maxLength={72} autoComplete="current-password" value={password} onChange={e => setPassword(e.target.value)} disabled={busy||Boolean(challenge)} /></div>
+      {challenge&&<div className="field"><p>{t('Enter the administrator verification code sent to your email.')}</p><label htmlFor="admin-otp">{t('Verification code')}</label><input id="admin-otp" required pattern="[0-9]{6}" inputMode="numeric" autoComplete="one-time-code" value={otp} onChange={event=>setOtp(event.target.value)} /></div>}
       {error && <p role="alert" className="alert error">{t(error)}</p>}
       <button className="button primary" type="submit" disabled={busy}>{t(busy ? 'Signing in…' : 'Sign in')}</button>
     </form>

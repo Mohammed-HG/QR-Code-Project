@@ -48,7 +48,7 @@ export default function QRDesign({values,update,features,kind='url'}){
       {kind!=='wifi'&&<><div className="field"><label htmlFor="icon-search">{t('Search icons')}</label><input id="icon-search" type="search" maxLength={60} value={query} onChange={e=>setQuery(e.target.value)}/></div><div className="icon-categories" role="group" aria-label={t('Icon categories')}>{categories.map(name=><button type="button" key={name} aria-pressed={category===name} onClick={()=>setCategory(name)}>{t(name)}</button>)}</div></>}
       <div className="icon-grid" role="group" aria-label={t(kind==='wifi'?'Wi-Fi icon library':'Icon library')}>{filtered.map(icon=><button type="button" key={icon.id} title={t(icon.label)} aria-label={t(icon.label)} aria-pressed={values.iconId===icon.id} onClick={()=>pickIcon(icon)}><LibrarySymbol icon={icon} color={values.iconColor}/><span>{t(icon.label)}</span></button>)}</div>{!filtered.length&&<p className="hint">{t('No matching icons.')}</p>}</div>
       {(values.logo||selected)&&<div className="logo-preview">{selected?<span className="selected-library-symbol"><LibrarySymbol icon={selected} color={values.iconColor}/></span>:<img src={values.logo} alt={t('Logo or icon')}/>}<button className="text-button" type="button" onClick={remove}>{t('Remove logo')}</button></div>}
-      <small>{t('Logo files are used only for this image and are not saved.')}</small>
+      <small>{t('Saving a code also saves its logo privately in your account.')}</small>
     </section>}
     {error&&<p className="alert error" role="alert">{error}</p>}<p className="hint">{t('Keep dots darker than the background. Logos use higher error correction.')}</p>
   </fieldset>;

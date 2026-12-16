@@ -1,0 +1,28 @@
+CREATE TABLE IF NOT EXISTS saved_codes (
+ id CHAR(32) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ title VARCHAR(80) NOT NULL,
+ kind VARCHAR(12) NOT NULL,
+ dynamic BOOLEAN NOT NULL DEFAULT FALSE,
+ enabled BOOLEAN NOT NULL DEFAULT TRUE,
+ revision INT UNSIGNED NOT NULL DEFAULT 0,
+ payload MEDIUMTEXT NOT NULL,
+ created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+ updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+ KEY saved_codes_owner (user_id, created_at)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS security_counters (
+ id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ hits INT UNSIGNED NOT NULL DEFAULT 0,
+ expires_at BIGINT NOT NULL,
+ KEY security_counter_expiry (expires_at)
+) ENGINE=InnoDB;
+CREATE TABLE IF NOT EXISTS admin_login_challenges (
+ id CHAR(64) CHARACTER SET ascii COLLATE ascii_bin PRIMARY KEY,
+ user_id BIGINT UNSIGNED NOT NULL,
+ password_hash VARCHAR(255) NOT NULL,
+ digest CHAR(64) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
+ attempts INT NOT NULL DEFAULT 0,
+ expires_at BIGINT NOT NULL,
+ KEY admin_login_expiry (expires_at)
+) ENGINE=InnoDB;

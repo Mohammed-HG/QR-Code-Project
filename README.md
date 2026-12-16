@@ -1,6 +1,6 @@
 # QR Code Project
 
-A responsive QR generator for links, text, Wi-Fi networks and locations, with styled PNG downloads and email-verified accounts. Six QR patterns, two-color gradients, transparent backgrounds and safe logo overlays are available. The UI includes Arabic/English, light/dark themes, editable profiles and a secured administrator dashboard with a visual editor.
+A responsive QR generator for links, text, Wi-Fi networks and locations, with styled PNG downloads and email-verified accounts. Nine QR patterns, two-color gradients, transparent backgrounds and safe logo overlays are available. The UI includes Arabic/English, light/dark themes, editable profiles and a secured administrator dashboard with a visual editor.
 
 See [Customization and administration](docs/CUSTOMIZATION_ADMIN.md) for features and initial local administrator setup.
 
@@ -19,7 +19,7 @@ Before production use:
 
 ## Requirements
 
-Node.js 24.15 or newer (supported Node 24 release), npm, MySQL 8.4, and an SMTP account for email verification. Docker Compose is optional.
+Node.js 24.15 or newer (supported Node 24 release), npm, MySQL 8.4 or PostgreSQL 17, and an SMTP account for email verification. Docker Compose is optional.
 
 ## Local Docker setup
 
@@ -122,3 +122,23 @@ Use your secret manager or a MySQL option file for backup credentials, not comma
 ## Dependency policy
 
 Both lockfiles are committed. Install with npm ci without force or legacy-peer-deps. Unused animation, upload, styling and duplicate QR libraries and the old Create React App toolchain were removed. Audit both production and development dependency trees after changes and rebuild containers to obtain patched runtime images.
+
+## Account library and dynamic links
+
+The free installation holds up to 600 definitions in total. Signed-in users can save up to 50 QR definitions, reopen their designs and download PNGs. Link codes can use a permanent `/r/:id` URL. Changing the destination preserves the encoded URL and PNG when the design stays unchanged. Design changes require downloading a new image. Existing printed static codes cannot be converted remotely. Disabling or deleting a dynamic code, blocking its owner, changing the site domain, or losing hosting/database access affects the redirect.
+
+Saved content and design, including Wi-Fi passwords and logo data, use AES-256-GCM encryption with a key derived from AUTH_SECRET. Keep this secret backed up privately and unchanged when moving databases; rotating it requires re-encrypting saved payloads first. Saved definitions belong to their account, and reading, rendering or editing another account's codes is denied. Public redirects expose only the configured destination.
+
+Production administrator sign-in requires the password and a one-use email code. Existing administrator sessions lose administrative access until email verification. Bootstrap accounts using the reserved localhost.invalid email can access Profile only as an ordinary account, verify a real email, then sign out and complete the new administrator sign-in flow. Administrator sessions last one hour. SQL-backed rate counters survive restarts; QR email sends are limited to 220 verification emails plus 20 reserved administrator emails per UTC day, and 10 per recipient and purpose per UTC day, leaving capacity for the portfolio within the shared Brevo free allowance.
+
+## Free PostgreSQL migration
+
+Aiven is retiring free MySQL on December 21, 2026 and will delete remaining data and backups. The application supports its free PostgreSQL replacement using `DB_ENGINE=postgres`, `DB_PORT`, and the existing `DB_*` variables. Production requires a verified `DB_SSL_CA`. Use an empty destination and retain the same AUTH_SECRET and APP_ORIGIN.
+
+1. Create the PostgreSQL service on the Free plan. Keep the MySQL service as the source until verification is complete.
+2. Enable `MAINTENANCE_MODE=true` on the source Render service and wait for its deployment and old requests to drain. The public `/api/site` response reports `capabilities.maintenance=true`.
+3. Prepare private, Git-ignored source and target environment files with the DB settings, AUTH_SECRET and APP_ORIGIN. Set DB_ENGINE=postgres in the target file.
+4. Run `node scripts/migrate-to-postgres.js /private/source.env /private/target.env` from Nodejs Server. It transfers users, hashed passwords, settings, audit records and encrypted saved codes transactionally, verifies row counts and repairs identity sequences. Sessions and temporary verification challenges are renewed after migration.
+5. Switch Render to the PostgreSQL DB_* values and DB_ENGINE, preserve AUTH_SECRET and APP_ORIGIN, deploy with maintenance still enabled, verify health and data, then disable maintenance. Check that old printed dynamic URLs still redirect correctly. Store an encrypted backup privately before the retirement date.
+
+Free Render services can take time to wake up. Dynamic codes depend on the continued operation of the site and its database.

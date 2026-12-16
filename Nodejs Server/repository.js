@@ -18,8 +18,12 @@ function createRepository(pool) {
     }
   }
   return {
+    ...require('./library-repository').libraryRepository(pool, transaction),
+    ...require('./security-repository').securityRepository(pool, transaction),
     async health() { await pool.execute('SELECT 1'); },
     async cleanup(now) {
+      await pool.execute('DELETE FROM security_counters WHERE expires_at <= ?', [now]);
+      await pool.execute('DELETE FROM admin_login_challenges WHERE expires_at <= ?', [now]);
       await pool.execute('DELETE FROM auth_sessions WHERE expires_at <= ?', [now]);
       await pool.execute('DELETE FROM email_challenges WHERE expires_at <= ? AND (proof_expires_at IS NULL OR proof_expires_at <= ?)', [now, now]);
     },
@@ -61,11 +65,15 @@ function createRepository(pool) {
       const [rows] = await pool.execute('SELECT UserId AS id, username, email, display_name AS displayName, bio, role, status, created_at AS createdAt, password FROM users WHERE username = ? LIMIT 1', [username]);
       return rows[0] || null;
     },
-    async createSession({ hash, userId, expiresAt }) {
-      await pool.execute('INSERT INTO auth_sessions (token_hash,user_id,expires_at) VALUES (?,?,?)', [hash, userId, expiresAt]);
+    async createSession({ hash, userId, expiresAt, expectedPasswordHash, elevated = false }) {
+      return transaction(async connection => {
+        const [users] = await connection.execute('SELECT password,status FROM users WHERE UserId=? FOR UPDATE', [userId]);
+        if (!users.length || users[0].status !== 'active' || users[0].password !== expectedPasswordHash) throw new HttpError(401, 'Account changed. Sign in again.');
+        await connection.execute('INSERT INTO auth_sessions (token_hash,user_id,expires_at,elevated) VALUES (?,?,?,?)', [hash,userId,expiresAt,elevated]);
+      });
     },
     async session(hash, now) {
-      const [rows] = await pool.execute('SELECT u.UserId AS id, u.username, u.email, u.display_name AS displayName, u.bio, u.role, u.status, u.created_at AS createdAt FROM auth_sessions s JOIN users u ON u.UserId = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.status = ?',
+      const [rows] = await pool.execute('SELECT u.UserId AS id, u.username, u.email, u.display_name AS displayName, u.bio, u.role, u.status, u.created_at AS createdAt, s.elevated FROM auth_sessions s JOIN users u ON u.UserId = s.user_id WHERE s.token_hash = ? AND s.expires_at > ? AND u.status = ?',
         [hash, now, 'active']);
       return rows[0] || null;
     },
@@ -92,7 +100,10 @@ function createRepository(pool) {
     async getSiteSettings() {
       const [rows] = await pool.execute('SELECT revision, settings FROM site_settings WHERE id = 1');
       const row = rows[0];
-      return { revision: row.revision, settings: typeof row.settings === 'string' ? JSON.parse(row.settings) : row.settings };
+      const settings=typeof row.settings==='string'?JSON.parse(row.settings):row.settings;
+      const updates={'Six distinct patterns':'Nine distinct patterns','ستة أنماط متنوعة':'تسعة أنماط متنوعة','No generated codes stored on the server':'Codes are saved only when you choose to save them.','لا تُحفظ الرموز المولّدة على الخادم':'تُحفظ الرموز في حسابك عند اختيار الحفظ فقط.'};
+      for(const language of ['en','ar'])settings.content[language].benefits=settings.content[language].benefits.map(text=>updates[text]||text);
+      return {revision:row.revision,settings};
     },
     async saveSiteSettings(settings, revision, actorId) {
       return transaction(async connection => {
@@ -118,6 +129,8 @@ function createRepository(pool) {
         if (action === 'delete') {
           await connection.execute('DELETE FROM auth_sessions WHERE user_id = ?', [targetId]);
           await connection.execute('DELETE FROM email_challenges WHERE email = ?', [user.email]);
+          await connection.execute('DELETE FROM saved_codes WHERE user_id = ?', [targetId]);
+          await connection.execute('DELETE FROM admin_login_challenges WHERE user_id = ?', [targetId]);
           await connection.execute('DELETE FROM users WHERE UserId = ?', [targetId]);
         } else {
           await connection.execute('UPDATE users SET status = ? WHERE UserId = ?', [action === 'block' ? 'blocked' : 'active', targetId]);

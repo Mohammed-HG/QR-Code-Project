@@ -12,10 +12,10 @@ export const defaultSettings = {
       ],
       "benefitsTitle": "Designed for your everyday moments",
       "benefits": [
-        "Six distinct patterns",
+        "Nine distinct patterns",
         "Two-color gradients and transparent backgrounds",
         "Your own icon or logo",
-        "No generated codes stored on the server"
+        "Codes are saved only when you choose to save them."
       ],
       "aboutTitle": "Small codes. Endless possibilities.",
       "about": "MHG QR Code Generator helps you share links, text, network details and locations in a beautifully customized code. Generated images are returned directly to your browser. Test the final result on the background where you will use it.",
@@ -33,10 +33,10 @@ export const defaultSettings = {
       ],
       "benefitsTitle": "خيارات تناسب تفاصيل يومك",
       "benefits": [
-        "ستة أنماط متنوعة",
+        "تسعة أنماط متنوعة",
         "تدرجات بلونين وخلفيات شفافة",
         "إضافة أيقونتك أو شعارك",
-        "لا تُحفظ الرموز المولّدة على الخادم"
+        "تُحفظ الرموز في حسابك عند اختيار الحفظ فقط."
       ],
       "aboutTitle": "رموز صغيرة، وإمكانات واسعة.",
       "about": "يساعدك MHG QR Code Generator على مشاركة الروابط والنصوص وبيانات الشبكات والمواقع برمز يعكس ذوقك. تُرسل الصور المولّدة مباشرة إلى متصفحك. اختبر النتيجة على الخلفية التي ستستخدمها عليها.",

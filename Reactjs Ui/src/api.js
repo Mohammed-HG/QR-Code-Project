@@ -3,7 +3,7 @@ export async function request(url, { signal, method = 'GET', body, csrfToken } =
   const abort = () => controller.abort(signal?.reason);
   if (signal?.aborted) abort();
   signal?.addEventListener('abort', abort, { once: true });
-  const timeout = setTimeout(() => controller.abort(new DOMException('The request timed out. Please try again.', 'TimeoutError')), 20000);
+  const timeout = setTimeout(() => controller.abort(new DOMException('The request timed out. Please try again.', 'TimeoutError')), 90000);
   try {
     const response = await fetch(url, {
       method, credentials: 'same-origin', signal: controller.signal,

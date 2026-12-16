@@ -38,6 +38,9 @@ jobs:
       - run: npm audit --audit-level=low
   integration:
     runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        engine: [mysql, postgres]
     services:
       mysql:
         image: mysql:8.4
@@ -49,6 +52,18 @@ jobs:
         ports: ["3306:3306"]
         options: >-
           --health-cmd="mysqladmin ping --silent"
+          --health-interval=5s
+          --health-timeout=5s
+          --health-retries=30
+      postgres:
+        image: postgres:17-alpine
+        env:
+          POSTGRES_USER: qr_test
+          POSTGRES_PASSWORD: ci-test-password-only
+          POSTGRES_DB: qr_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd="pg_isready -U qr_test"
           --health-interval=5s
           --health-timeout=5s
           --health-retries=30
@@ -66,7 +81,8 @@ jobs:
       - run: node --test integration/mysql.test.js
         env:
           DB_HOST: 127.0.0.1
-          DB_PORT: 3306
+          DB_ENGINE: ${{ matrix.engine }}
+          DB_PORT: ${{ matrix.engine == 'postgres' && '5432' || '3306' }}
           DB_NAME: qr_test
           DB_USER: qr_test
           DB_PASSWORD: ci-test-password-only

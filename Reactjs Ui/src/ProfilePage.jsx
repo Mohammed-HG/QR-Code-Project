@@ -40,4 +40,4 @@ function ProfileEditor({user}) {
     <button className="button primary" type="submit" disabled={busy||(form.email.trim().toLowerCase()!==user.email&&!proof)}>{t(busy?'Saving…':'Save profile')}</button>
   </form></section></div>;
 }
-export default function ProfilePage(){const {user,loading}=useAuth(),{t}=usePreferences();if(loading)return <p role="status">{t('Loading account…')}</p>;if(!user)return <section className="panel"><h1>{t('Profile')}</h1><Link href="/account">{t('Please sign in.')}</Link></section>;return <ProfileEditor user={user}/>;}
+export default function ProfilePage(){const {user,loading}=useAuth(),{t}=usePreferences();if(loading)return <p role="status">{t('Loading account…')}</p>;if(!user)return <section className="panel"><h1>{t('Profile')}</h1><Link href="/account">{t('Please sign in.')}</Link></section>;return <>{user.adminVerificationRequired&&<p className="alert">{t('Set a real verified email in Profile, then sign out and sign in with the email verification code to unlock administration.')}</p>}<ProfileEditor user={user}/></>;}

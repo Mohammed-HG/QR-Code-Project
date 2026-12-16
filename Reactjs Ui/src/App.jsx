@@ -1,3 +1,4 @@
+import SavedCodes from './SavedCodes';
 import Onboarding from './Onboarding';
 import { useEffect, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from './auth';
@@ -36,6 +37,7 @@ function Site() {
   if(path==='/'||path==='/primarypage')page=<Home/>;
   else if(['/account','/login','/register'].includes(path))page=<AccountPage/>;
   else if(path==='/settings')page=<SettingsPage/>;
+  else if(path==='/codes')page=<SavedCodes/>;
   else if(path==='/profile')page=<ProfilePage/>;
   else if(path==='/admin')page=<AdminPage/>;
   else if(path==='/about')page=<section className="panel about-panel"><p className="eyebrow">MHG QR CODE GENERATOR</p><h1>{content.aboutTitle}</h1><p className="preserve-lines">{content.about.replaceAll('QR Code Project','MHG QR Code Generator')}</p><p className="creator-link">{t('Created by')} <a href="https://github.com/Mohammed-HG" target="_blank" rel="noopener noreferrer">Mohammed-HG ↗</a></p><Link className="button primary" href="/">{t('Create a QR code')}</Link></section>;
@@ -48,7 +50,7 @@ function Site() {
       {auth.user&&<Link href="/profile" className="navbar-greeting">{t('Welcome')}{language==='ar'?'، ':', '}{auth.user.displayName||auth.user.username}</Link>}
       <button type="button" className="theme-toggle" aria-label={t(mode==='light'?'Dark mode':'Light mode')} title={t(mode==='light'?'Dark mode':'Light mode')} onClick={()=>prefs.setMode(mode==='light'?'dark':'light')}>{mode==='light'?<Moon/>:<Sun/>}</button>
       <details className="nav-menu" ref={menu}><summary aria-label={t('Menu')}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>{t('Menu')}</span></summary><div className="nav-menu-panel">
-        {auth.loading?<span role="status">{t('Loading account…')}</span>:auth.user?<><Link href="/profile">{t('Profile')}</Link>{auth.user.role==='admin'&&<Link href="/admin">{t('Admin dashboard')}</Link>}</>:<Link href="/account">{t('Sign in')}</Link>}
+        {auth.loading?<span role="status">{t('Loading account…')}</span>:auth.user?<><Link href="/profile">{t('Profile')}</Link><Link href="/codes">{t('My codes')}</Link>{auth.user.role==='admin'&&<Link href="/admin">{t('Admin dashboard')}</Link>}</>:<Link href="/account">{t('Sign in')}</Link>}
         <Link href="/">{t('Generator')}</Link><Link href="/settings">{t('Settings')}</Link><Link href="/about">{t('About')}</Link>{auth.user&&<button type="button" className="text-button" disabled={loggingOut} onClick={signOut}>{t(loggingOut?'Signing out…':'Sign out')}</button>}
       </div></details>
     </nav></div></header>
