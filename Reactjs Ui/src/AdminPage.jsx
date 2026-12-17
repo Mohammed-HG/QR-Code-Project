@@ -3,6 +3,7 @@ import { useAuth } from './auth';
 import { usePreferences } from './preferences';
 import { Link } from './navigation';
 import SiteEditor from './SiteEditor';
+import AdminOverview from './AdminOverview';
 function DeleteDialog({user,onClose,onDelete,busy,error}){
   const {t}=usePreferences(),dialog=useRef(null),[confirmation,setConfirmation]=useState(''),[password,setPassword]=useState('');
   useEffect(()=>{dialog.current?.showModal?.();return()=>dialog.current?.close?.();},[]);
@@ -30,10 +31,11 @@ function Audit(){
   return <section className="panel"><h2>{t('Activity log')}</h2>{error&&<p className="alert error">{error}</p>}<div className="table-scroll"><table><thead><tr>{['Action','Actor','Target','Date'].map(key=><th key={key}>{t(key)}</th>)}</tr></thead><tbody>{events.map(event=><tr key={event.id}><td>{t(event.action)}</td><td><bdi>{event.actor||'—'}</bdi></td><td>{event.targetId||'—'}</td><td>{new Intl.DateTimeFormat(language==='ar'?'ar-SA':'en-GB',{dateStyle:'short',timeStyle:'short'}).format(new Date(event.createdAt))}</td></tr>)}</tbody></table></div>{!events.length&&<p>{t('No activity yet.')}</p>}</section>;
 }
 export default function AdminPage(){
-  const {user,loading}=useAuth(),{t}=usePreferences(),[tab,setTab]=useState('users');
+  const {user,loading}=useAuth(),{t}=usePreferences(),[tab,setTab]=useState('overview'),[editorDirty,setEditorDirty]=useState(false);
+  const openTab=next=>{if(next!==tab&&editorDirty&&!window.confirm(t('You have unpublished changes. Leave without publishing?')))return;setTab(next);};
   if(loading)return <p role="status">{t('Loading account…')}</p>;
   if(!user)return <section className="panel"><h1>{t('Admin dashboard')}</h1><Link href="/account">{t('Please sign in.')}</Link></section>;
   if(user.adminVerificationRequired)return <section className="panel"><h1>{t('Admin dashboard')}</h1><p>{t('Set a real verified email in Profile, then sign out and sign in with the email verification code to unlock administration.')}</p><Link href="/profile">{t('Profile')}</Link></section>;
   if(user.role!=='admin')return <section className="panel"><h1>{t('Admin dashboard')}</h1><p role="alert">{t('Administrator access is required.')}</p></section>;
-  return <><div className="admin-heading"><p className="eyebrow">{t('Control center')}</p><h1>{t('Admin dashboard')}</h1></div><div className="service-tabs" role="group" aria-label={t('Admin dashboard')}>{[['users','Users'],['editor','Site editor'],['audit','Activity log']].map(([key,label])=><button type="button" key={key} aria-pressed={tab===key} onClick={()=>setTab(key)}>{t(label)}</button>)}</div>{tab==='users'?<Users/>:tab==='editor'?<SiteEditor/>:<Audit/>}</>;
+  return <div className="admin-shell"><aside className="admin-sidebar"><div className="admin-sidebar-brand"><span>▦</span><div><strong>MHG</strong><small>{t('Control center')}</small></div></div><nav aria-label={t('Admin dashboard')}>{[['overview','Overview','◫'],['editor','Site editor','▤'],['users','Users','♙'],['audit','Activity log','◷']].map(([key,label,icon])=><button type="button" key={key} aria-current={tab===key?'page':undefined} onClick={()=>openTab(key)}><span aria-hidden="true">{icon}</span>{t(label)}</button>)}</nav><div className="admin-sidebar-footer"><span className="admin-secure-dot"/>{t('Administrator session')}<small>{t('Protected by email verification')}</small></div></aside><div className="admin-workspace"><header className="admin-topbar"><div><p className="eyebrow">{t('Control center')} / {t(tab==='overview'?'Overview':tab==='editor'?'Website pages':tab==='users'?'Users':'Activity log')}</p><h1>{t(tab==='overview'?'Admin dashboard':tab==='editor'?'Design your website':tab==='users'?'Account management':'Activity log')}</h1></div><a className="button secondary compact" href="/" target="_blank" rel="noopener noreferrer">{t('View website')} ↗</a></header><div className="admin-page-body">{tab==='overview'?<AdminOverview onOpen={openTab}/>:tab==='users'?<Users/>:tab==='editor'?<SiteEditor onDirtyChange={setEditorDirty}/>:<Audit/>}</div></div></div>;
 }

@@ -35,7 +35,7 @@ export function LoginPage() {
       {error && <p role="alert" className="alert error">{t(error)}</p>}
       <button className="button primary" type="submit" disabled={busy}>{t(busy ? 'Signing in…' : 'Sign in')}</button>
     </form>
-    <p className="auth-link">New here? <Link href="/register">{t("Create an account")}</Link></p>
+    <p className="auth-link">{t('New here?')} <Link href="/register">{t("Create an account")}</Link></p>
   </AuthLayout>;
 }
 export function RegisterPage() {
@@ -97,6 +97,6 @@ export function RegisterPage() {
         <button type="button" className="text-button" disabled={busy} onClick={() => { setChallengeId(''); setProof(''); setOtp(''); setError(''); setMessage(''); }}>{t("Edit account details")}</button>
       </div>}
     </form>
-    <p className="auth-link">Already registered? <Link href="/login">{t("Sign in")}</Link></p>
+    <p className="auth-link">{t('Already registered?')} <Link href="/login">{t("Sign in")}</Link></p>
   </AuthLayout>;
 }

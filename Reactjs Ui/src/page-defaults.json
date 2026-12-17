@@ -1,0 +1,263 @@
+{
+  "home": {
+    "content": {
+      "en": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      },
+      "ar": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      }
+    },
+    "layout": {
+      "template": "standard",
+      "align": "start",
+      "position": "after"
+    },
+    "appearance": {
+      "custom": false,
+      "lightBackground": "#f2f5fa",
+      "darkBackground": "#0d1422",
+      "accent": "#2457d6",
+      "radius": 18,
+      "maxWidth": 1184
+    }
+  },
+  "login": {
+    "content": {
+      "en": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      },
+      "ar": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      }
+    },
+    "layout": {
+      "template": "standard",
+      "align": "start",
+      "position": "after"
+    },
+    "appearance": {
+      "custom": false,
+      "lightBackground": "#f2f5fa",
+      "darkBackground": "#0d1422",
+      "accent": "#2457d6",
+      "radius": 18,
+      "maxWidth": 1184
+    }
+  },
+  "register": {
+    "content": {
+      "en": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      },
+      "ar": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      }
+    },
+    "layout": {
+      "template": "standard",
+      "align": "start",
+      "position": "after"
+    },
+    "appearance": {
+      "custom": false,
+      "lightBackground": "#f2f5fa",
+      "darkBackground": "#0d1422",
+      "accent": "#2457d6",
+      "radius": 18,
+      "maxWidth": 1184
+    }
+  },
+  "profile": {
+    "content": {
+      "en": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      },
+      "ar": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      }
+    },
+    "layout": {
+      "template": "standard",
+      "align": "start",
+      "position": "after"
+    },
+    "appearance": {
+      "custom": false,
+      "lightBackground": "#f2f5fa",
+      "darkBackground": "#0d1422",
+      "accent": "#2457d6",
+      "radius": 18,
+      "maxWidth": 1184
+    }
+  },
+  "codes": {
+    "content": {
+      "en": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      },
+      "ar": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      }
+    },
+    "layout": {
+      "template": "standard",
+      "align": "start",
+      "position": "after"
+    },
+    "appearance": {
+      "custom": false,
+      "lightBackground": "#f2f5fa",
+      "darkBackground": "#0d1422",
+      "accent": "#2457d6",
+      "radius": 18,
+      "maxWidth": 1184
+    }
+  },
+  "settings": {
+    "content": {
+      "en": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      },
+      "ar": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      }
+    },
+    "layout": {
+      "template": "standard",
+      "align": "start",
+      "position": "after"
+    },
+    "appearance": {
+      "custom": false,
+      "lightBackground": "#f2f5fa",
+      "darkBackground": "#0d1422",
+      "accent": "#2457d6",
+      "radius": 18,
+      "maxWidth": 1184
+    }
+  },
+  "about": {
+    "content": {
+      "en": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      },
+      "ar": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      }
+    },
+    "layout": {
+      "template": "standard",
+      "align": "start",
+      "position": "after"
+    },
+    "appearance": {
+      "custom": false,
+      "lightBackground": "#f2f5fa",
+      "darkBackground": "#0d1422",
+      "accent": "#2457d6",
+      "radius": 18,
+      "maxWidth": 1184
+    }
+  },
+  "help": {
+    "content": {
+      "en": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      },
+      "ar": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      }
+    },
+    "layout": {
+      "template": "standard",
+      "align": "start",
+      "position": "after"
+    },
+    "appearance": {
+      "custom": false,
+      "lightBackground": "#f2f5fa",
+      "darkBackground": "#0d1422",
+      "accent": "#2457d6",
+      "radius": 18,
+      "maxWidth": 1184
+    }
+  },
+  "notFound": {
+    "content": {
+      "en": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      },
+      "ar": {
+        "heading": "",
+        "description": "",
+        "labels": {},
+        "blocks": []
+      }
+    },
+    "layout": {
+      "template": "standard",
+      "align": "start",
+      "position": "after"
+    },
+    "appearance": {
+      "custom": false,
+      "lightBackground": "#f2f5fa",
+      "darkBackground": "#0d1422",
+      "accent": "#2457d6",
+      "radius": 18,
+      "maxWidth": 1184
+    }
+  }
+}

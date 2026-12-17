@@ -1,4 +1,6 @@
+import pageDefaults from './page-defaults.json';
 export const defaultSettings = {
+  pages:pageDefaults,
   "content": {
     "en": {
       "title": "Your next QR code starts here.",

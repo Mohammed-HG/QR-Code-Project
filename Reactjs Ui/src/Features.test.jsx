@@ -13,6 +13,7 @@ function mock(user=null){
     if(url==='/api/users/me'&&options.method!=='POST')return user?json({user,csrfToken:'csrf-local-test'}):json({error:'Please sign in.'},401);
     if(url==='/api/users/me'&&options.method==='POST')return json({user:{...user,...JSON.parse(options.body)},csrfToken:'csrf-local-test'});
     if(url.startsWith('/api/admin/users'))return json({users:[],total:0,page:1,stats:{total:1,blocked:0,admins:1}});
+    if(url==='/api/admin/audit')return json({events:[]});
     if(url==='/api/admin/settings')return options.method==='POST'?json({settings:JSON.parse(options.body).settings,revision:1}):json({settings:structuredClone(defaultSettings),revision:0});
     throw new Error('Unexpected request '+url);
   }));
@@ -56,12 +57,15 @@ test('administrator can reorder sections and publish the live editor with CSRF a
   render(<App/>);
   await screen.findByRole('button',{name:'Site editor',exact:true});
   await user.click(screen.getByRole('button',{name:'Site editor',exact:true}));
+  await user.click(await screen.findByRole('button',{name:'Shared content',exact:true}));
   const title=await screen.findByLabelText('Main title');
   await user.clear(title);await user.type(title,'Edited site title');
   expect(screen.getByRole('heading',{name:'Edited site title'})).toBeTruthy();
   await user.click(screen.getByRole('button',{name:'Layout',exact:true}));
   await user.click(screen.getByRole('button',{name:'Move down Page introduction',exact:true}));
   await user.click(screen.getByRole('button',{name:'Publish changes',exact:true}));
+  await user.type(await screen.findByLabelText('Current password'),'test-only password');
+  await user.click(screen.getByRole('button',{name:'Confirm publish',exact:true}));
   await screen.findByText('Saved successfully.');
   const call=fetch.mock.calls.find(([url,options])=>url==='/api/admin/settings'&&options.method==='POST');
   expect(call[1].headers['X-CSRF-Token']).toBe('csrf-local-test');

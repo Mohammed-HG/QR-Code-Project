@@ -103,16 +103,23 @@ function createRepository(pool) {
       const settings=typeof row.settings==='string'?JSON.parse(row.settings):row.settings;
       const updates={'Six distinct patterns':'Nine distinct patterns','ستة أنماط متنوعة':'تسعة أنماط متنوعة','No generated codes stored on the server':'Codes are saved only when you choose to save them.','لا تُحفظ الرموز المولّدة على الخادم':'تُحفظ الرموز في حسابك عند اختيار الحفظ فقط.'};
       for(const language of ['en','ar'])settings.content[language].benefits=settings.content[language].benefits.map(text=>updates[text]||text);
-      return {revision:row.revision,settings};
+      return {revision:row.revision,settings:require('./page-settings').upgradeSettings(settings)};
     },
-    async saveSiteSettings(settings, revision, actorId) {
+    async saveSiteSettings(settings, revision, actorId, expectedPasswordHash) {
       return transaction(async connection => {
+        const [current]=await connection.execute('SELECT revision,settings FROM site_settings WHERE id=1 FOR UPDATE');
+        if(!current.length||current[0].revision!==revision)throw new HttpError(409,'Settings changed. Reload before saving.');
+        if(expectedPasswordHash!==undefined){const [actors]=await connection.execute('SELECT password,role,status FROM users WHERE UserId=? FOR UPDATE',[actorId]);if(!actors.length||actors[0].password!==expectedPasswordHash||actors[0].role!=='admin'||actors[0].status!=='active')throw new HttpError(401,'Account changed. Sign in again.');}
+        await connection.execute('INSERT INTO site_revisions (revision,settings,actor_id) VALUES (?,?,?)',[revision,typeof current[0].settings==='string'?current[0].settings:JSON.stringify(current[0].settings),actorId]);
         const [result] = await connection.execute('UPDATE site_settings SET settings = ?, revision = revision + 1 WHERE id = 1 AND revision = ?', [JSON.stringify(settings), revision]);
         if (!result.affectedRows) throw new HttpError(409, 'Settings changed. Reload before saving.');
         await connection.execute('INSERT INTO admin_audit (actor_id, action) VALUES (?, ?)', [actorId, 'site.settings.updated']);
+        await connection.execute('DELETE FROM site_revisions WHERE revision < ?',[Math.max(0,revision-19)]);
         return { settings, revision: revision + 1 };
       });
     },
+    async siteHistory(){const [rows]=await pool.execute('SELECT revision,actor_id AS actorId,created_at AS createdAt FROM site_revisions ORDER BY revision DESC LIMIT 20');return rows;},
+    async siteRevision(revision){const [rows]=await pool.execute('SELECT revision,settings FROM site_revisions WHERE revision=?',[revision]);if(!rows.length)throw new HttpError(404,'Revision not found.');return {revision,settings:require('./page-settings').upgradeSettings(typeof rows[0].settings==='string'?JSON.parse(rows[0].settings):rows[0].settings)};},
     async adminUsers(search, page) {
       const filter = '%' + search + '%';
       const [users] = await pool.execute('SELECT UserId AS id, username, email, display_name AS displayName, role, status, created_at AS createdAt FROM users WHERE username LIKE ? OR email LIKE ? ORDER BY UserId DESC LIMIT 20 OFFSET ?', [filter, filter, (page - 1) * 20]);

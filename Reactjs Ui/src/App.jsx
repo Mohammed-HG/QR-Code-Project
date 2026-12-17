@@ -1,4 +1,5 @@
 import SavedCodes from './SavedCodes';
+import ManagedPage from './ManagedPage';
 import Onboarding from './Onboarding';
 import { useEffect, useRef, useState } from 'react';
 import { AuthProvider, useAuth } from './auth';
@@ -43,7 +44,11 @@ function Site() {
   else if(path==='/about')page=<section className="panel about-panel"><p className="eyebrow">MHG QR CODE GENERATOR</p><h1>{content.aboutTitle}</h1><p className="preserve-lines">{content.about.replaceAll('QR Code Project','MHG QR Code Generator')}</p><p className="creator-link">{t('Created by')} <a href="https://github.com/Mohammed-HG" target="_blank" rel="noopener noreferrer">Mohammed-HG ↗</a></p><Link className="button primary" href="/">{t('Create a QR code')}</Link></section>;
   else if(path==='/help')page=<section className="panel about-panel"><h1>{content.instructionsTitle}</h1><ol>{content.steps.map((step,i)=><li key={i}>{step}</li>)}</ol><h2>{content.benefitsTitle}</h2><ul>{content.benefits.map((item,i)=><li key={i}>{item}</li>)}</ul></section>;
   else page=<section className="panel about-panel"><h1>{t('Page not found')}</h1><p>{t('This page does not exist.')}</p><Link href="/">{t('Return to the generator')}</Link></section>;
-  const style={'--page-background':background,'--page-ink':contrastInk(background),'--accent':a.accent,'--accent-ink':contrastInk(a.accent),'--site-width':a.maxWidth+'px','--section-gap':a.gap+'px','--radius':a.radius+'px','--heading-size':a.headingSize+'px','--panel-padding':a.panelPadding+'px'};
+  const managedId=path==='/'||path==='/primarypage'?'home':['/account','/login'].includes(path)?'login':({'/register':'register','/settings':'settings','/codes':'codes','/profile':'profile','/about':'about','/help':'help'})[path]||'notFound';
+  if(path!=='/admin')page=<ManagedPage id={managedId} key={managedId+':'+(auth.user?.id||'guest')}>{page}</ManagedPage>;
+  const customPage=path!=='/admin'&&site.settings.pages?.[managedId]?.appearance?.custom?site.settings.pages[managedId].appearance:null;
+  const resolvedBackground=customPage?(prefs.backgrounds[mode]||customPage[mode==='dark'?'darkBackground':'lightBackground']):background;
+  const style={'--page-background':resolvedBackground,'--page-ink':contrastInk(resolvedBackground),'--accent':customPage?.accent||a.accent,'--accent-ink':contrastInk(customPage?.accent||a.accent),'--site-width':(customPage?.maxWidth||a.maxWidth)+'px','--section-gap':a.gap+'px','--radius':a.radius+'px','--heading-size':a.headingSize+'px','--panel-padding':a.panelPadding+'px'};
   return <div className="app-shell" data-theme={mode} style={style}>
     <a className="skip-link" href="#main-content">{t('Skip to content')}</a>
     <header className="site-header"><div className="header-inner"><Link className="brand" href="/"><span className="brand-mark" aria-hidden="true">▦</span><span>MHG QR Code Generator</span></Link><nav aria-label={t('Menu')} className="header-actions">

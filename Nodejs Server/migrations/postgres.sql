@@ -23,6 +23,7 @@ CREATE TABLE IF NOT EXISTS auth_sessions (
 CREATE INDEX IF NOT EXISTS auth_session_user ON auth_sessions(user_id);
 CREATE INDEX IF NOT EXISTS auth_session_expiry ON auth_sessions(expires_at);
 CREATE TABLE IF NOT EXISTS site_settings (id INT PRIMARY KEY,revision INT NOT NULL DEFAULT 0,settings TEXT NOT NULL);
+CREATE TABLE IF NOT EXISTS site_revisions (revision INT PRIMARY KEY,settings TEXT NOT NULL,actor_id BIGINT NOT NULL,created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP);
 CREATE TABLE IF NOT EXISTS admin_audit (
  id BIGSERIAL PRIMARY KEY,actor_id BIGINT,action VARCHAR(80) NOT NULL,target_id BIGINT,created_at TIMESTAMPTZ NOT NULL DEFAULT CURRENT_TIMESTAMP
 );

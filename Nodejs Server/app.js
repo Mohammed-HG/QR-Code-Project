@@ -40,7 +40,7 @@ function createApp({ repository, mailer, config, now = Date.now, generate = rend
   });
   app.use('/api/codes', express.json({ limit: '400kb', strict:true }));
   app.use('/qr', express.json({ limit: '400kb', strict: true }));
-  app.use('/api/admin/settings', express.json({ limit: '64kb', strict: true }));
+  app.use('/api/admin/settings', authenticate, requireAdmin, (req,res,next)=>req.method==='POST'?requireCSRF(req,res,next):next(), express.json({ limit: '512kb', strict: true }));
   app.use(express.json({ limit: '12kb', strict: true }));
   const readSite = async () => repository.getSiteSettings ? repository.getSiteSettings() : { settings: copyDefaults(), revision: 0 };
   let rateNamespace=0;
@@ -220,10 +220,14 @@ function createApp({ repository, mailer, config, now = Date.now, generate = rend
     res.json({ message:'Account updated.' });
   });
   app.get('/api/admin/settings', async (_req,res) => res.json(await readSite()));
+  app.get('/api/admin/settings/history', async (_req,res)=>res.json({revisions:await repository.siteHistory()}));
+  app.get('/api/admin/settings/history/:revision',async(req,res)=>{const revision=Number(req.params.revision);if(!Number.isSafeInteger(revision)||revision<0)throw new HttpError(400,'Invalid settings revision.');res.json(await repository.siteRevision(revision));});
   app.post('/api/admin/settings', requireCSRF, async (req,res) => {
     const body=v.object(req.body);
     if (!Number.isInteger(body.revision)||body.revision<0) throw new HttpError(400,'Invalid settings revision.');
-    res.json(await repository.saveSiteSettings(validateSettings(body.settings),body.revision,req.auth.user.id));
+    const actor=await repository.userById(req.auth.user.id);
+    if(!actor||actor.role!=='admin'||actor.status!=='active'||!await bcrypt.compare(v.password(body.currentPassword),actor.password))throw new HttpError(403,'Current password is incorrect.');
+    res.json(await repository.saveSiteSettings(validateSettings(body.settings),body.revision,req.auth.user.id,actor.password));
   });
   app.get('/api/admin/audit', async (_req,res) => res.json({ events:await repository.auditLog() }));
   let activeQR = 0;

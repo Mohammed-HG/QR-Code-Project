@@ -5,7 +5,7 @@ function memoryRepository() {
   const challenges = new Map();
   const sessions = new Map();
   let site={settings:require('../site-settings').copyDefaults(),revision:0};
-  const events=[];
+  const events=[],history=[];
   return {
     users, challenges, sessions,
     health: async () => {}, cleanup: async () => {},
@@ -51,7 +51,9 @@ function memoryRepository() {
       if(input.newPasswordHash){user.password=input.newPasswordHash;for(const [key,s] of sessions)if(s.userId===user.id)sessions.delete(key);}
     },
     async getSiteSettings(){return structuredClone(site);},
-    async saveSiteSettings(settings,revision,actorId){if(site.revision!==revision)throw new HttpError(409,'Settings changed. Reload before saving.');site={settings:structuredClone(settings),revision:revision+1};events.push({id:events.length+1,actorId,action:'site.settings.updated'});return structuredClone(site);},
+    async saveSiteSettings(settings,revision,actorId){if(site.revision!==revision)throw new HttpError(409,'Settings changed. Reload before saving.');history.unshift({...structuredClone(site),actorId,createdAt:new Date().toISOString()});history.splice(20);site={settings:structuredClone(settings),revision:revision+1};events.push({id:events.length+1,actorId,action:'site.settings.updated'});return structuredClone(site);},
+    async siteHistory(){return history.map(({settings,...row})=>row);},
+    async siteRevision(revision){const row=history.find(x=>x.revision===revision);if(!row)throw new HttpError(404,'Revision not found.');return structuredClone(row);},
     async adminUsers(search,page){
       const matched=users.filter(u=>u.username.includes(search)||u.email.includes(search));
       return {users:matched.slice((page-1)*20,page*20).map(({password,...user})=>user),total:matched.length,page,stats:{total:users.length,blocked:users.filter(u=>u.status==='blocked').length,admins:users.filter(u=>u.role==='admin').length}};

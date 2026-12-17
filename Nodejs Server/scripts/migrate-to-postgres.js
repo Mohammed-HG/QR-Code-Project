@@ -50,6 +50,7 @@ async function transfer(sourceEnv, targetEnv) {
         "created_at",
       ],
       site_settings: ["id", "revision", "settings"],
+      site_revisions: ["revision", "settings", "actor_id", "created_at"],
       admin_audit: ["id", "actor_id", "action", "target_id", "created_at"],
       saved_codes: [
         "id",

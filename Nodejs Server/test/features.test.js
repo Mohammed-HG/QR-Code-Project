@@ -46,7 +46,7 @@ test('deletion needs exact confirmation and current administrator password',asyn
 test('visual editor validates structure and rejects stale writes or feature bypass',async()=>{
   const f=await fixture(),admin=await f.login('mhg admin'),settings=copyDefaults();
   settings.content.ar.title='عنوان جديد';settings.sections.reverse();settings.features.logos=false;
-  const save=(settings,revision)=>request(f.app).post('/api/admin/settings').set('Cookie',admin.cookie).set('X-CSRF-Token',admin.csrf).send({settings,revision});
+  const save=(settings,revision)=>request(f.app).post('/api/admin/settings').set('Cookie',admin.cookie).set('X-CSRF-Token',admin.csrf).send({settings,revision,currentPassword:f.password});
   const saved=await save(settings,0).expect(200);assert.equal(saved.body.revision,1);
   const visible=await request(f.app).get('/api/site').expect(200);assert.equal(visible.body.settings.content.ar.title,'عنوان جديد');
   await save(settings,0).expect(409);
@@ -68,4 +68,28 @@ test('profile cannot elevate role, skip email proof, or keep old sessions after 
   await request(f.app).get('/api/users/me').set('Cookie',user.cookie).expect(401);
   await request(f.app).post('/api/login').send({username:'person',password:f.password}).expect(401);
   await request(f.app).post('/api/login').send({username:'person',password:'brand new secret password'}).expect(200);
+});
+
+test('page publishing requires password confirmation and preserves restorable versions without credentials',async()=>{
+ const f=await fixture(),admin=await f.login('mhg admin'),user=await f.login('person');
+ const settings=copyDefaults();settings.pages.login.content.ar.heading='أهلًا برجعتك';settings.pages.login.content.ar.labels.Username='اسم حسابك';
+ const publish=(settings,revision,password)=>request(f.app).post('/api/admin/settings').set('Cookie',admin.cookie).set('X-CSRF-Token',admin.csrf).send({settings,revision,currentPassword:password});
+ await publish(settings,0,undefined).expect(400);await publish(settings,0,'incorrect password').expect(403);
+ await publish(settings,0,f.password).expect(200);
+ await request(f.app).get('/api/admin/settings/history').set('Cookie',user.cookie).expect(403);
+ const history=await request(f.app).get('/api/admin/settings/history').set('Cookie',admin.cookie).expect(200);assert.equal(history.body.revisions.length,1);assert.equal(history.body.revisions[0].revision,0);
+ const prior=await request(f.app).get('/api/admin/settings/history/0').set('Cookie',admin.cookie).expect(200);assert.equal(prior.body.settings.pages.login.content.ar.heading,'');assert(!JSON.stringify(prior.body).includes(f.password));
+ await publish(prior.body.settings,1,f.password).expect(200);
+ await publish(settings,1,f.password).expect(409);
+ const publicSite=await request(f.app).get('/api/site').expect(200);assert.equal(publicSite.body.settings.pages.login.content.ar.heading,'');
+ await request(f.app).get('/api/admin/settings/history/-1').set('Cookie',admin.cookie).expect(400);
+});
+
+test('page schema rejects executable links, arbitrary styles, admin pages and excessive blocks',()=>{
+ const {validateSettings}=require('../site-settings');
+ const settings=copyDefaults();settings.pages.about.content.en.blocks=[{id:'safe',type:'paragraph',title:'<script>literal text</script>',body:'Untrusted text is rendered as text.'}];
+ assert.equal(validateSettings(settings).pages.about.content.en.blocks[0].title,'<script>literal text</script>');
+ for(const alter of [s=>{s.pages.admin=structuredClone(s.pages.home);},s=>{s.pages.about.content.en.blocks=[{id:'button',type:'button',title:'Click',body:'',href:'javascript:alert(1)'}];},s=>{s.pages.home.appearance.lightBackground='url(https://example.invalid)';},s=>{s.pages.login.content.en.labels={'Password rule':'Anything goes'};},s=>{s.pages.home.content.en.blocks=Array.from({length:9},(_,i)=>({id:'item'+i,type:'paragraph',title:'',body:''}));},s=>{s.pages.home.layout.template='admin';}]){const invalid=structuredClone(settings);alter(invalid);assert.throws(()=>validateSettings(invalid),error=>error.status===400);}
+ assert.deepEqual(require('../../Reactjs Ui/src/page-defaults.json'),require('../page-settings').pageDefaults);
+ assert.deepEqual(require('../../Reactjs Ui/src/page-copy-keys.json'),require('../page-settings').copyKeys);
 });

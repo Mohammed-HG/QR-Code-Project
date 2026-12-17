@@ -26,6 +26,8 @@ async function migrate(pool) {
   for (const statement of siteSQL.split(';').map(part => part.trim()).filter(Boolean)) await pool.query(statement);
   const librarySQL = await fs.readFile(path.join(__dirname, '..', 'migrations', '003-library.sql'), 'utf8');
   for (const statement of librarySQL.split(';').map(part => part.trim()).filter(Boolean)) await pool.query(statement);
+  const historySQL = await fs.readFile(path.join(__dirname, '..', 'migrations', '004-page-history.sql'), 'utf8');
+  for (const statement of historySQL.split(';').map(part => part.trim()).filter(Boolean)) await pool.query(statement);
   const [sessionColumns] = await pool.execute('SELECT COLUMN_NAME FROM information_schema.COLUMNS WHERE TABLE_SCHEMA=DATABASE() AND TABLE_NAME=? AND COLUMN_NAME=?', ['auth_sessions','elevated']);
   if (!sessionColumns.length) await pool.query('ALTER TABLE auth_sessions ADD COLUMN elevated BOOLEAN NOT NULL DEFAULT FALSE');
   const { copyDefaults } = require('../site-settings');

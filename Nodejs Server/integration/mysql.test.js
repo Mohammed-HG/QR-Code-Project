@@ -72,8 +72,8 @@ test('SQL migrations and transactional auth lifecycle', async () => {
     const site = await request(app).get('/api/admin/settings').set('Cookie',adminCookie).expect(200);
     site.body.settings.content.ar.title='محرر الموقع يعمل';
     site.body.settings.sections.reverse();
-    await request(app).post('/api/admin/settings').set('Cookie',adminCookie).set('X-CSRF-Token',csrf).send(site.body).expect(200);
-    await request(app).post('/api/admin/settings').set('Cookie',adminCookie).set('X-CSRF-Token',csrf).send(site.body).expect(409);
+    await request(app).post('/api/admin/settings').set('Cookie',adminCookie).set('X-CSRF-Token',csrf).send({...site.body,currentPassword:account.password}).expect(200);
+    await request(app).post('/api/admin/settings').set('Cookie',adminCookie).set('X-CSRF-Token',csrf).send({...site.body,currentPassword:account.password}).expect(409);
     const savedSite=await request(app).get('/api/site').expect(200);
     assert.equal(savedSite.body.settings.content.ar.title,'محرر الموقع يعمل');
     const userLogin=await request(app).post('/api/login').send({username,password:account.password}).expect(200);
@@ -211,4 +211,20 @@ test('library quotas are atomic and blocked owners lose public redirects',async(
     if(owner){await pool.execute('DELETE FROM saved_codes WHERE user_id=?',[owner]);await pool.execute('DELETE FROM users WHERE UserId=?',[owner]);}
     await pool.end();
   }
+});
+
+test('published page history is transactional, bounded and protected against changed administrator credentials',async()=>{
+ const pool=createPool();let actor;
+ try{
+  await migrate(pool);const repo=createRepository(pool),suffix=randomBytes(5).toString('hex');
+  const [insert]=await pool.execute("INSERT INTO users (username,password,email,role,status) VALUES (?,?,?,'admin','active')",['editor_'+suffix,'current-editor-hash',suffix+'@example.invalid']);actor=insert.insertId;
+  let site=await repo.getSiteSettings();
+  await assert.rejects(repo.saveSiteSettings(site.settings,site.revision,actor,'stale-editor-hash'),error=>error.status===401);
+  for(let i=0;i<22;i++){site.settings.pages.about.content.en.heading='Published title '+i;site=await repo.saveSiteSettings(structuredClone(site.settings),site.revision,actor,'current-editor-hash');}
+  const revisions=await repo.siteHistory();assert.equal(revisions.length,20);assert.equal(revisions[0].revision,site.revision-1);
+  const previous=await repo.siteRevision(revisions[0].revision);assert.equal(previous.settings.pages.about.content.en.heading,'Published title 20');
+  const concurrent=await Promise.allSettled([repo.saveSiteSettings(previous.settings,site.revision,actor,'current-editor-hash'),repo.saveSiteSettings(site.settings,site.revision,actor,'current-editor-hash')]);
+  assert.equal(concurrent.filter(x=>x.status==='fulfilled').length,1);assert.equal(concurrent.find(x=>x.status==='rejected').reason.status,409);
+  assert.equal((await repo.siteHistory()).length,20);
+ }finally{if(actor)await pool.execute('DELETE FROM users WHERE UserId=?',[actor]);await pool.end();}
 });

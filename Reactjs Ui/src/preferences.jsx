@@ -1,6 +1,9 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { arabic, english } from './translations';
 const Preferences = createContext(null);
+const PageCopy=createContext({});
+export function PreviewPreferences({language,children}){const base=useContext(Preferences)||englishFallback;const t=text=>language==='ar'?(arabic[text]||text):(english[text]||text);return <Preferences.Provider value={{...base,language,t}}>{children}</Preferences.Provider>;}
+export function PageCopyProvider({labels,children}){return <PageCopy.Provider value={labels||{}}>{children}</PageCopy.Provider>;}
 function initialPreferences() {
   try {
     const value = JSON.parse(localStorage.getItem('qr.preferences.v1') || '{}');
@@ -20,7 +23,7 @@ export function PreferencesProvider({ children }) {
   return <Preferences.Provider value={{ ...preferences, t, setLanguage:language=>setPreferences(p=>({...p,language})), setMode:mode=>setPreferences(p=>({...p,mode})), setBackground:(mode,color)=>setPreferences(p=>({...p,backgrounds:{...p.backgrounds,[mode]:color}})) }}>{children}</Preferences.Provider>;
 }
 const englishFallback = { language:'en', mode:null, backgrounds:{}, t:text=>text };
-export const usePreferences = () => useContext(Preferences) || englishFallback;
+export const usePreferences = () => {const prefs=useContext(Preferences)||englishFallback,labels=useContext(PageCopy);return {...prefs,t:text=>labels[text]||prefs.t(text)};};
 export function contrastInk(hex) {
   const c=hex.slice(1).match(/../g).map(value=>parseInt(value,16)/255).map(v=>v<=.04045?v/12.92:((v+.055)/1.055)**2.4);
   return c[0]*.2126+c[1]*.7152+c[2]*.0722 > .179 ? '#000000' : '#ffffff';

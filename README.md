@@ -142,3 +142,13 @@ Aiven is retiring free MySQL on December 21, 2026 and will delete remaining data
 5. Switch Render to the PostgreSQL DB_* values and DB_ENGINE, preserve AUTH_SECRET and APP_ORIGIN, deploy with maintenance still enabled, verify health and data, then disable maintenance. Check that old printed dynamic URLs still redirect correctly. Store an encrypted backup privately before the retirement date.
 
 Free Render services can take time to wake up. Dynamic codes depend on the continued operation of the site and its database.
+
+## Administration and page designer
+
+The administration workspace includes an overview, account moderation, activity log and a bilingual visual designer for the generator, sign-in, registration, profile, saved codes, preferences, About, help and not-found pages. The administration page is excluded from editable page configuration and uses its own visual palette.
+
+Each public page supports optional headings, descriptions, allowlisted form labels, ordered text/notice/card/button blocks, predefined layout templates and bounded appearance settings. Shared home content, onboarding copy, section order, feature flags and global theme settings remain available in the editor. Desktop/mobile previews use sample form content without loading private account data or performing account actions.
+
+Publishing requires an authenticated, email-verified production administrator, CSRF validation, the current password and a matching settings revision. The server rechecks the administrator's password hash and active role under a transaction lock before writing. Larger settings bodies are rejected before parsing unless the caller passes authentication, authorization and CSRF checks. Page configuration cannot supply scripts, HTML execution, CSS, arbitrary links, routes, permissions or authentication rules. Text is rendered through React's escaped text nodes; button destinations are restricted to known internal public routes.
+
+The previous published settings are saved atomically in `site_revisions`, with the most recent 20 snapshots retained. History contains site configuration only, never the publishing password. Loading a snapshot creates an unpublished draft; restoring requires the same review, password confirmation and revision checks as publishing. Draft undo/redo and navigation warnings reduce accidental loss. Database migrations create the history table without replacing existing content.

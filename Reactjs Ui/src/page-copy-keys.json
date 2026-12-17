@@ -1,0 +1,75 @@
+{
+  "home": [
+    "Link",
+    "Text",
+    "Wi-Fi",
+    "Location",
+    "Website link",
+    "Your text",
+    "Pattern",
+    "Dot color",
+    "Background color",
+    "Logo or icon",
+    "Generate QR code",
+    "Download PNG",
+    "Save to my codes",
+    "Code name"
+  ],
+  "login": [
+    "Welcome back",
+    "Username",
+    "Password",
+    "Sign in",
+    "Create an account",
+    "New here?"
+  ],
+  "register": [
+    "Create your account",
+    "Verify your email to finish signing up.",
+    "Username",
+    "Email",
+    "Password",
+    "Send verification code",
+    "Verify and create account",
+    "Sign in",
+    "Already registered?"
+  ],
+  "profile": [
+    "Profile",
+    "Display name",
+    "Bio",
+    "Current password",
+    "New password",
+    "Save changes",
+    "Username",
+    "Email"
+  ],
+  "codes": [
+    "My codes",
+    "Edit code",
+    "Delete code",
+    "Download PNG",
+    "Code name",
+    "Save changes",
+    "Save code"
+  ],
+  "settings": [
+    "Settings",
+    "Language",
+    "Appearance",
+    "Page background",
+    "Use site default"
+  ],
+  "about": [
+    "About",
+    "Created by",
+    "Create a QR code"
+  ],
+  "help": [
+    "Instructions"
+  ],
+  "notFound": [
+    "Page not found",
+    "Return to the generator"
+  ]
+}
