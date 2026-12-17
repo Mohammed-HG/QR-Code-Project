@@ -57,8 +57,15 @@ test('renders server errors and revokes preview URLs on unmount', async () => {
   await user.type(screen.getByLabelText('Website link'), 'https://example.com');
   await user.click(screen.getByRole('button', { name: 'Generate QR code' }));
   expect((await screen.findByRole('alert')).textContent).toContain('stronger contrast');
+  const previewError=document.querySelector('.qr-preview-error');
+  expect(previewError.closest('.preview-panel')).toBeTruthy();
+  expect(document.querySelector('.generator-editor').textContent).not.toContain('stronger contrast');
+  await user.click(screen.getByRole('button',{name:'Dismiss notification'}));
+  expect(screen.queryByRole('alert')).toBeNull();
+  expect(previewError.textContent).toContain('stronger contrast');
   await user.click(screen.getByRole('button', { name: 'Generate QR code' }));
   await screen.findByRole('link', { name: 'Download PNG' });
+  expect(document.querySelector('.qr-preview-error')).toBeNull();
   view.unmount();
   expect(URL.revokeObjectURL).toHaveBeenCalledWith('blob:qr-preview');
 });

@@ -1,3 +1,4 @@
+import ErrorToast from './ErrorToast';
 import { useState } from 'react';
 import { useAuth } from './auth';
 import { usePreferences } from './preferences';
@@ -36,7 +37,7 @@ function ProfileEditor({user}) {
     {form.email.trim().toLowerCase()!==user.email&&!proof&&<div className="email-verification">{challenge&&<div className="field"><label htmlFor="profile-otp">{t('Verification code')}</label><input id="profile-otp" inputMode="numeric" maxLength={6} autoComplete="one-time-code" value={otp} onChange={e=>setOtp(e.target.value)}/></div>}<button className="button secondary" type="button" disabled={busy||(challenge&&otp.length!==6)} onClick={verifyEmail}>{t(challenge?'Verify new email':'Send verification code')}</button></div>}
     <div className="field"><label htmlFor="profile-current-password">{t('Current password')}</label><input id="profile-current-password" type="password" required autoComplete="current-password" maxLength={72} {...field('currentPassword')}/><small>{t('Enter your current password to save changes.')}</small></div>
     <div className="field"><label htmlFor="profile-new-password">{t('New password')}</label><input id="profile-new-password" type="password" minLength={12} maxLength={72} autoComplete="new-password" {...field('newPassword')}/><small>{t('Leave blank to keep your password.')}</small></div>
-    {error&&<p className="alert error" role="alert">{error}</p>}{message&&<p className="alert success" role="status">{t(message)}</p>}
+    {error&&<ErrorToast message={error}/>}{message&&<p className="alert success" role="status">{t(message)}</p>}
     <button className="button primary" type="submit" disabled={busy||(form.email.trim().toLowerCase()!==user.email&&!proof)}>{t(busy?'Saving…':'Save profile')}</button>
   </form></section></div>;
 }

@@ -69,13 +69,16 @@ test("a signed-in owner saves a dynamic code and edits its destination through t
   await screen.findByText("Saved to your account.");
   expect(code.values.text).toBe("https://example.com/first");
   expect(code.dynamic).toBe(true);
-  await user.click(screen.getByText("Menu", { exact: true }));
+  await user.click(screen.getByRole("button", { name: "Welcome, owner", exact: true }));
   await user.click(screen.getByRole("link", { name: "My codes", exact: true }));
   await screen.findByRole("heading", { name: "Owner saved code" });
   await user.click(
     screen.getByRole("button", { name: "Edit code", exact: true }),
   );
   await screen.findByDisplayValue("https://example.com/first");
+  expect(screen.getByRole("dialog").textContent).toContain("Quick edit");
+  expect(window.location.pathname).toBe("/codes");
+  await user.type(screen.getByLabelText("Text below QR (optional)"),"My caption");
   await user.clear(screen.getByLabelText("Website link"));
   await user.type(
     screen.getByLabelText("Website link"),
@@ -87,7 +90,15 @@ test("a signed-in owner saves a dynamic code and edits its destination through t
   await waitFor(() => expect(code.revision).toBe(1));
   expect(code.stableUrl).toBe("https://example.com/r/" + id);
   expect(code.values.text).toBe("https://example.com/second");
-});
+  expect(code.values.caption).toBe("My caption");
+  expect(screen.getByRole("dialog")).toBeTruthy();
+  await user.click(screen.getByRole("button",{name:/Open full design editor/}));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  expect(screen.getByLabelText("Text below QR (optional)").value).toBe("My caption");
+  const preview=document.querySelector(".preview-panel");
+  expect(preview.contains(screen.getByRole("button",{name:"Generate QR code"}))).toBe(true);
+  expect(preview.contains(screen.getByRole("button",{name:"Save changes",exact:true}))).toBe(true);
+},10000);
 
 test("administrator sign-in waits for email verification before creating the session", async () => {
   const user = userEvent.setup();
@@ -145,6 +156,6 @@ test("administrator sign-in waits for email verification before creating the ses
   await user.click(
     screen.getByRole("button", { name: "Sign in", exact: true }),
   );
-  await screen.findByRole("link", { name: "Welcome, admin" });
+  await screen.findByRole("button", { name: "Welcome, admin" });
   expect(verified).toBe(true);
 });

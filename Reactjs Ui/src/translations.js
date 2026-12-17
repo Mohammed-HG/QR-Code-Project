@@ -288,7 +288,12 @@ Object.assign(arabic,{
 Object.assign(arabic,{'You have unpublished changes. Leave without publishing?':'عندك تغييرات لم تُنشر. تبي تخرج وتتركها؟'});
 
 Object.assign(arabic,{'Instructions':'تعليمات الموقع'});
+Object.assign(arabic,{'Notifications':'التنبيهات','Dismiss notification':'إغلاق التنبيه'});
+
+Object.assign(arabic,{'Choose shade':'اختر درجة اللون','Hue':'درجة اللون','Pick a shade or enter HEX':'اختر اللون أو اكتب رمز HEX','Applies to library icons.':'ينطبق على رموز المكتبة.'});
 
 Object.assign(arabic,{'Complete button labels and use one to six non-empty card items, up to 180 characters each.':'أكمل نصوص الأزرار، واستخدم من عنصر إلى 6 عناصر غير فارغة للبطاقات، حتى 180 حرفًا لكل عنصر.','This draft is too large. Shorten the page content before publishing.':'حجم المسودة كبير. اختصر المحتوى قبل النشر.'});
 
 Object.assign(arabic,{'Discard this draft and load the latest published version?':'تبي تترك المسودة وتحمل آخر نسخة منشورة؟','Latest published version loaded.':'حُمّلت آخر نسخة منشورة.','Reload published version':'تحميل آخر نسخة منشورة'});
+
+Object.assign(arabic,{'Quick edit':'تعديل سريع','Saved QR code preview':'معاينة الرمز المحفوظ','Changing only the link keeps the printed QR code unchanged.':'تغيير الرابط فقط يحافظ على نفس الباركود المطبوع.','Static codes need a new image when their content changes.':'الرمز الثابت يحتاج صورة جديدة عند تغيير محتواه.','Changing the text below the code requires downloading the updated image.':'إذا غيّرت الكتابة تحت الباركود، حمّل الصورة الجديدة عشان تظهر الكتابة.','Open full design editor':'تعديل التصميم كامل','Changes saved. Your destination is now up to date.':'تم حفظ التغييرات وتحديث الوجهة.','Discard unsaved code changes?':'تبي تقفل بدون حفظ التغييرات؟','Account menu':'قائمة الحساب','Your account':'حسابك','Daytime greeting':'ترحيب النهار','Evening greeting':'ترحيب المساء','Choose content':'اختر المحتوى','Make it yours':'خصّصه على ذوقك','Preview and save':'عاين واحفظ','Start with your content, then give your code its own style.':'ابدأ بالمعلومات اللي تبي تشاركها، وبعدها خصّص شكل الباركود على ذوقك.','Choose your pattern':'اختر شكل الباركود','Build your color palette':'نسّق ألوانك'});

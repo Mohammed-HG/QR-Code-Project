@@ -24,7 +24,6 @@ test('settings switch language/RTL, theme and background without a standalone re
   expect(document.querySelector('footer').textContent).toContain('About');
   await user.click(screen.getByRole('button',{name:'Dark mode',exact:true}));
   expect(document.querySelector('.app-shell').dataset.theme).toBe('dark');
-  await user.click(screen.getByText('Menu',{exact:true}));
   await user.click(screen.getByRole('link',{name:'Settings',exact:true}));
   fireEvent.change(screen.getByLabelText('Page background'),{target:{value:'#112233'}});
   expect(document.querySelector('.app-shell').style.getPropertyValue('--page-background')).toBe('#112233');
@@ -106,6 +105,8 @@ test('color buttons reveal only needed fields and transparency hides all backgro
 test('Wi-Fi shows only Wi-Fi icons and resets incompatible icon selection',async()=>{
   const user=userEvent.setup();vi.stubGlobal('fetch',vi.fn(async()=>new Response(new Blob(['png'],{type:'image/png'}),{headers:{'content-type':'image/png'}})));
   render(<Generator/>);
+  expect(document.querySelector('.icon-library-disclosure').open).toBe(false);
+  await user.click(screen.getByText('Icon library',{selector:'summary span',exact:true}));
   await user.click(screen.getByRole('button',{name:'Heart',exact:true}));
   await user.click(screen.getByRole('button',{name:'Wi-Fi',exact:true}));
   expect(screen.queryByRole('button',{name:'Heart',exact:true})).toBeNull();
@@ -137,10 +138,15 @@ test('welcome appears automatically and remember choice suppresses it on the nex
 test('signed-in name is outside the menu and About links to the owner GitHub profile',async()=>{
   mock({id:1,username:'mhg admin',displayName:'MHG Admin',role:'admin'});
   const user=userEvent.setup();render(<App/>);
-  const greeting=await screen.findByRole('link',{name:'Welcome, MHG Admin'});
+  const greeting=await screen.findByRole('button',{name:'Welcome, MHG Admin'});
   expect(greeting.closest('details')).toBeNull();
-  await user.click(screen.getByText('Menu',{exact:true}));
-  const about=document.querySelector('.nav-menu-panel a[href="/about"]');
+    expect(screen.queryByRole('link',{name:'Profile',exact:true})).toBeNull();
+    await user.click(greeting);
+    expect(screen.getByRole('link',{name:'Profile',exact:true}).closest('.account-popover')).toBeTruthy();
+    await user.keyboard('{Escape}');
+    expect(screen.queryByRole('link',{name:'Profile',exact:true})).toBeNull();
+  await user.click(greeting);
+  const about=document.querySelector('.account-popover a[href="/about"]');
   expect(about).toBeTruthy();await user.click(about);
   expect(screen.getByRole('link',{name:'Mohammed-HG ↗'}).getAttribute('href')).toBe('https://github.com/Mohammed-HG');
 });
@@ -149,7 +155,9 @@ test('gradient direction controls appear independently only for active two-color
   const user=userEvent.setup();render(<Generator/>);
   expect(screen.queryByLabelText('QR gradient direction')).toBeNull();
   expect(screen.queryByLabelText('Background gradient direction')).toBeNull();
+  expect(screen.getByRole('button',{name:'Dot color mode'}).title).toBe('Blend two colors');
   await user.click(screen.getByRole('button',{name:'Dot color mode'}));
+  expect(screen.getByRole('button',{name:'Dot color mode'}).title).toBe('Single color only');
   await user.selectOptions(screen.getByLabelText('QR gradient direction'),'0');
   expect(screen.queryByLabelText('Background gradient direction')).toBeNull();
   await user.click(screen.getByRole('button',{name:'Background color mode'}));
@@ -158,4 +166,38 @@ test('gradient direction controls appear independently only for active two-color
   await user.click(screen.getByRole('button',{name:'Transparent background'}));
   expect(screen.queryByLabelText('Background gradient direction')).toBeNull();
   expect(screen.getByLabelText('QR gradient direction').value).toBe('0');
+});
+
+
+test('public navigation keeps About and Settings, without account-only greeting or admin access',async()=>{
+ mock();render(<App/>);
+ await screen.findByRole('link',{name:'Sign in',exact:true});
+ expect(document.querySelector('header .greeting-symbol')).toBeNull();
+ expect(document.querySelector('header a[href="/settings"]')).toBeTruthy();
+ expect(document.querySelector('footer a[href="/about"]')).toBeTruthy();
+ expect(document.querySelector('header a[href="/about"]')).toBeNull();
+ expect(document.querySelector('header a[href="/admin"]')).toBeNull();
+ expect(document.querySelector('header .nav-menu')).toBeNull();
+ expect(document.querySelector('header a[aria-label="Generator"]')).toBeNull();
+});
+
+test('inline palette and preview size controls produce the selected QR design',async()=>{
+ const user=userEvent.setup();vi.stubGlobal('fetch',vi.fn(async()=>new Response(new Blob(['png'],{type:'image/png'}),{headers:{'content-type':'image/png'}})));
+ render(<Generator/>);
+ await user.type(screen.getByLabelText('Website link'),'https://example.com');
+ fireEvent.change(screen.getByLabelText('Dot color'),{target:{value:'#123456'}});
+ fireEvent.change(screen.getByLabelText('Background color'),{target:{value:'#eeeeee'}});
+ const hue=screen.getByRole('slider',{name:'Dot color — Hue'});
+ fireEvent.change(hue,{target:{value:'120'}});
+ const dot=screen.getByLabelText('Dot color').value;
+ expect(dot).not.toBe('#123456');
+ fireEvent.change(screen.getByLabelText('Background color'),{target:{value:'broken'}});
+ fireEvent.blur(screen.getByLabelText('Background color'));
+ expect(screen.getByLabelText('Background color').value).toBe('#eeeeee');
+ const size=screen.getByRole('slider',{name:'Image size: 480 px'});
+ expect(size.closest('.preview-panel')).toBeTruthy();
+ fireEvent.change(size,{target:{value:'640'}});
+ await user.click(screen.getByRole('button',{name:'Generate QR code',exact:true}));
+ await screen.findByRole('link',{name:'Download PNG'});
+ expect(JSON.parse(fetch.mock.calls[0][1].body)).toMatchObject({size:640,dotColor:dot,bgColor:'#eeeeee'});
 });

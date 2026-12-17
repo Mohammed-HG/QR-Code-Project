@@ -1,12 +1,15 @@
+import ErrorToast from './ErrorToast';
 import { useEffect, useState } from "react";
 import { useAuth } from "./auth";
 import { usePreferences } from "./preferences";
 import { Link } from "./navigation";
 import Generator from "./Generator";
+import QuickCodeEditor from "./QuickCodeEditor";
 
 export default function SavedCodes() {
   const auth = useAuth(),
     { t } = usePreferences();
+  const [quick,setQuick]=useState(null);
   const [codes, setCodes] = useState([]),
     [editing, setEditing] = useState(null);
   const [error, setError] = useState(""),
@@ -51,7 +54,7 @@ export default function SavedCodes() {
     setBusy(true);
     setError("");
     try {
-      setEditing(await auth.api("/api/codes/" + id));
+      setQuick(await auth.api("/api/codes/" + id));
     } catch (err) {
       setError(t(err.message));
     } finally {
@@ -95,6 +98,7 @@ export default function SavedCodes() {
   }
   return (
     <section className="saved-codes">
+      {quick&&<QuickCodeEditor key={quick.id} initialCode={quick} onClose={()=>setQuick(null)} onSaved={result=>setCodes(rows=>rows.map(row=>row.id===result.id?{...row,title:result.title,revision:result.revision,enabled:result.enabled}:row))} onFullEdit={result=>{setQuick(null);setEditing(result);}}/>}
       <div className="panel">
         <h1>{t("My codes")}</h1>
         <p>
@@ -116,9 +120,7 @@ export default function SavedCodes() {
           </button>
         )}
         {error && (
-          <p role="alert" className="alert error">
-            {error}
-          </p>
+          <ErrorToast message={error}/>
         )}
       </div>
       {editing ? (

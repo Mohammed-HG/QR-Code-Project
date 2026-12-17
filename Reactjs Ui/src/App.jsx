@@ -1,7 +1,10 @@
+import ErrorToast, {ToastProvider} from './ErrorToast';
+import UiIcon from './UiIcon';
+import AccountControl from './AccountControl';
 import SavedCodes from './SavedCodes';
 import ManagedPage from './ManagedPage';
 import Onboarding from './Onboarding';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { AuthProvider, useAuth } from './auth';
 import { NavigationProvider, useNavigation, Link } from './navigation';
 import { PreferencesProvider, usePreferences, contrastInk } from './preferences';
@@ -23,16 +26,9 @@ function SettingsPage() {
 }
 function Site() {
   const {path,navigate}=useNavigation(),auth=useAuth(),prefs=usePreferences(),site=useSite(),{t,language}=prefs;
-  const [loggingOut,setLoggingOut]=useState(false),menu=useRef(null),a=site.settings.appearance,mode=prefs.mode||a.defaultTheme,content=site.settings.content[language];
+  const [loggingOut,setLoggingOut]=useState(false),a=site.settings.appearance,mode=prefs.mode||a.defaultTheme,content=site.settings.content[language];
   const background=prefs.backgrounds[mode]||a[mode==='dark'?'darkBackground':'lightBackground'];
   useEffect(()=>{document.documentElement.dataset.theme=mode;},[mode]);
-  useEffect(()=>{
-    const close=e=>{if(menu.current&&!menu.current.contains(e.target))menu.current.open=false;};
-    const escape=e=>{if(e.key==='Escape'&&menu.current?.open){menu.current.open=false;menu.current.querySelector('summary').focus();}};
-    document.addEventListener('pointerdown',close);document.addEventListener('keydown',escape);
-    return()=>{document.removeEventListener('pointerdown',close);document.removeEventListener('keydown',escape);};
-  },[]);
-  useEffect(()=>{if(menu.current)menu.current.open=false;},[path]);
   async function signOut(){setLoggingOut(true);try{await auth.logout();navigate('/login');}catch{}finally{setLoggingOut(false);}}
   let page;
   if(path==='/'||path==='/primarypage')page=<Home/>;
@@ -52,16 +48,17 @@ function Site() {
   return <div className="app-shell" data-theme={mode} style={style}>
     <a className="skip-link" href="#main-content">{t('Skip to content')}</a>
     <header className="site-header"><div className="header-inner"><Link className="brand" href="/"><span className="brand-mark" aria-hidden="true">▦</span><span>MHG QR Code Generator</span></Link><nav aria-label={t('Menu')} className="header-actions">
-      {auth.user&&<Link href="/profile" className="navbar-greeting">{t('Welcome')}{language==='ar'?'، ':', '}{auth.user.displayName||auth.user.username}</Link>}
+      <AccountControl auth={auth} onSignOut={signOut} loggingOut={loggingOut}/>
       <button type="button" className="theme-toggle" aria-label={t(mode==='light'?'Dark mode':'Light mode')} title={t(mode==='light'?'Dark mode':'Light mode')} onClick={()=>prefs.setMode(mode==='light'?'dark':'light')}>{mode==='light'?<Moon/>:<Sun/>}</button>
-      <details className="nav-menu" ref={menu}><summary aria-label={t('Menu')}><svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" strokeWidth="1.8" aria-hidden="true"><path d="M4 6h16M4 12h16M4 18h16"/></svg><span>{t('Menu')}</span></summary><div className="nav-menu-panel">
-        {auth.loading?<span role="status">{t('Loading account…')}</span>:auth.user?<><Link href="/profile">{t('Profile')}</Link><Link href="/codes">{t('My codes')}</Link>{auth.user.role==='admin'&&<Link href="/admin">{t('Admin dashboard')}</Link>}</>:<Link href="/account">{t('Sign in')}</Link>}
-        <Link href="/">{t('Generator')}</Link><Link href="/settings">{t('Settings')}</Link><Link href="/about">{t('About')}</Link>{auth.user&&<button type="button" className="text-button" disabled={loggingOut} onClick={signOut}>{t(loggingOut?'Signing out…':'Sign out')}</button>}
-      </div></details>
+      {path!=='/'&&path!=='/primarypage'&&<Link href="/" className="header-shortcut" aria-label={t('Generator')} title={t('Generator')}><UiIcon name="link"/><span>{t('Generator')}</span></Link>}
+      <Link href="/settings" className="header-shortcut" aria-label={t('Settings')} title={t('Settings')} aria-current={path==='/settings'?'page':undefined}><UiIcon name="settings"/></Link>
+
+      {auth.user?.role==='admin'&&<Link href="/admin" className="header-shortcut admin-shortcut" aria-label={t('Admin dashboard')} title={t('Admin dashboard')}><UiIcon name="admin" size={21}/></Link>}
+
     </nav></div></header>
-    <main id="main-content" tabIndex="-1" className="main-content">{auth.error&&<p className="alert error" role="alert">{t(auth.error)}</p>}{page}</main>
+    <main id="main-content" tabIndex="-1" className="main-content">{auth.error&&<ErrorToast message={t(auth.error)}/>}{page}</main>
     <Onboarding/>
     <footer className="site-footer"><span>MHG QR Code Generator · {content.footer}</span><Link href="/about">{t('About')}</Link></footer>
   </div>;
 }
-export default function App(){return <PreferencesProvider><NavigationProvider><SiteProvider><AuthProvider><Site/></AuthProvider></SiteProvider></NavigationProvider></PreferencesProvider>;}
+export default function App(){return <PreferencesProvider><ToastProvider><NavigationProvider><SiteProvider><AuthProvider><Site/></AuthProvider></SiteProvider></NavigationProvider></ToastProvider></PreferencesProvider>;}

@@ -1,3 +1,4 @@
+import ErrorToast from './ErrorToast';
 import { useEffect,useState } from 'react';
 import { useAuth } from './auth';
 import { useSite } from './site';
@@ -32,7 +33,7 @@ export default function SiteEditor({onDirtyChange}){
   const a=draft.appearance;
   const layoutSections=draft.sections.map((section,index)=>({...section,index})).filter(section=>section.id!=='instructions');
   return <><div className="editor-toolbar"><div className="service-tabs">{[['pages','Website pages'],['content','Shared content'],['history','Published history'],['layout','Layout'],['appearance','Colors and spacing'],['features','Features']].map(([key,label])=><button type="button" key={key} aria-pressed={pane===key} onClick={()=>setPane(key)}>{t(label)}</button>)}</div><div className="action-row"><span className={'draft-status '+(dirty?'unsaved':'')}>{t(dirty?'Unpublished changes':'All changes published')}</span><button type="button" className="button secondary compact" disabled={busy||!past.length} onClick={undo}>{t('Undo')}</button><button type="button" className="button secondary compact" disabled={busy||!future.length} onClick={redo}>{t('Redo')}</button><button className="button primary" type="button" disabled={busy||!dirty||Boolean(draftIssue)} onClick={()=>{setError('');setReview(true);}}>{t(busy?'Saving…':'Publish changes')}</button><button className="button secondary" type="button" disabled={busy} onClick={()=>{change(structuredClone(base));setError('');setMessage('');}}>{t('Reset draft')}</button><button className="text-button" type="button" disabled={busy} onClick={reloadPublished}>{t('Reload published version')}</button></div></div>
-    {draftIssue&&<p className="alert error" role="alert">{t(draftIssue)}</p>}{error&&<p className="alert error" role="alert">{error}</p>}{message&&<p className="alert success" role="status">{message}</p>}
+    {draftIssue&&<ErrorToast message={t(draftIssue)}/>}{error&&<ErrorToast message={error}/>}{message&&<p className="alert success" role="status">{message}</p>}
     <fieldset className="editor-fields" disabled={busy}><div className="visual-editor" data-pane={pane}><section className="panel editor-controls" aria-label={t('Site editor')}>
       {pane==='pages'&&<PageDesigner draft={draft} onChange={change} language={editLanguage} onLanguageChange={setEditLanguage}/>}
       {pane==='history'&&<RevisionHistory onLoad={settings=>{change({...settings,pages:{...defaultSettings.pages,...settings.pages}});setPane('pages');setMessage(t('Version loaded into draft. Review it before publishing.'));}}/>}

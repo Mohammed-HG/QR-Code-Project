@@ -1,3 +1,4 @@
+import ErrorToast from './ErrorToast';
 import {useEffect,useRef,useState} from 'react';
 import {usePreferences} from './preferences';
 import {pageLabels} from './ManagedPage';
@@ -10,6 +11,6 @@ export default function PublishReview({draft,base,revision,busy,error,onPublish,
   <p className="eyebrow">{t('Review before publishing')}</p><h2 id="publish-title">{t('Publish website changes')}</h2><p>{t('Changes affect the public website immediately. The previous version will be kept in history.')}</p>
   <ul className="publish-change-list">{changedPages.map(id=><li key={id}>{t(pageLabels[id])}</li>)}{global.map(key=><li key={key}>{t(key==='content'?'Shared content':key==='appearance'?'Site appearance':key==='sections'?'Home layout':'Features')}</li>)}</ul><p className="hint">{t('Current revision')}: {revision}</p>
   <div className="field"><label htmlFor="publish-password">{t('Current password')}</label><input id="publish-password" autoFocus type="password" required maxLength={72} autoComplete="current-password" value={password} disabled={busy} onChange={e=>setPassword(e.target.value)}/><small>{t('Your password is checked on the server and is never stored in the draft.')}</small></div>
-  {error&&<p className="alert error" role="alert">{error}</p>}<div className="action-row"><button type="submit" className="button primary" disabled={busy||!password}>{t(busy?'Publishing…':'Confirm publish')}</button><button type="button" className="button secondary" disabled={busy} onClick={onClose}>{t('Keep editing')}</button></div>
+  {error&&<ErrorToast message={error}/>}<div className="action-row"><button type="submit" className="button primary" disabled={busy||!password}>{t(busy?'Publishing…':'Confirm publish')}</button><button type="button" className="button secondary" disabled={busy} onClick={onClose}>{t('Keep editing')}</button></div>
  </form></dialog>;
 }
